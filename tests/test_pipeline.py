@@ -129,3 +129,46 @@ def test_sample_per_class_counts_and_reproducibility(tmp_path):
         "other_siamese_cat": 10,
         "etc_cats": 10,
     }
+
+
+def test_sample_per_class_custom_main_dir_and_n_main(tmp_path):
+    """main_dir과 n_main=20, n_per_class=10 지정 시 총 40장(20+10+10)을 추출하는지 검증합니다."""
+    main_dir = tmp_path / "main_siamese_cat"
+    other_dir = tmp_path / "other_siamese_cat"
+    etc_dir = tmp_path / "etc_cats"
+    ext_main_dir = tmp_path / "main_siamese_cat_test"
+    for d in (main_dir, etc_dir, ext_main_dir):
+        d.mkdir(parents=True)
+
+    for i in range(15):
+        (main_dir / f"train_m_{i:02d}.jpg").write_bytes(b"fake")
+        (etc_dir / f"etc_{i:02d}.jpg").write_bytes(b"fake")
+
+    for i in range(20):
+        (ext_main_dir / f"test_m_{i:02d}.jpg").write_bytes(b"fake")
+
+    for cat_num in range(1, 6):
+        sub = other_dir / f"{cat_num}번 고양이"
+        sub.mkdir(parents=True)
+        for j in range(3):
+            (sub / f"o_{cat_num}_{j}.png").write_bytes(b"fake")
+
+    sampled = sample_per_class(
+        source_dir=tmp_path,
+        n_per_class=10,
+        seed=42,
+        main_dir=ext_main_dir,
+        n_main=20,
+    )
+    assert len(sampled) == 40
+    assert len({p for p, _, _ in sampled}) == 40
+    counts = {}
+    for p, cls_name, _ in sampled:
+        counts[cls_name] = counts.get(cls_name, 0) + 1
+        if cls_name == "main_siamese_cat":
+            assert p.parent == ext_main_dir
+    assert counts == {
+        "main_siamese_cat": 20,
+        "other_siamese_cat": 10,
+        "etc_cats": 10,
+    }

@@ -88,23 +88,28 @@ def sample_per_class(
     seed: Optional[int] = DEFAULT_TEST_SEED,
     items: Optional[List[Tuple[Path, str, str]]] = None,
     main_dir: Optional[Path] = None,
+    n_main: Optional[int] = None,
 ) -> List[Tuple[Path, str, str]]:
     """
     원본 데이터 디렉토리에서 클래스별로 n_per_class장씩 중복 없이 랜덤 추출합니다.
-    main_dir이 지정되면 main_siamese_cat 샘플은 해당 폴더에서 추출합니다.
+    main_dir이 지정되면 main_siamese_cat 샘플은 해당 폴더에서 추출하고,
+    n_main이 지정되면 main_siamese_cat만 n_main장을 추출합니다.
 
     매개변수:
         source_dir: 클래스 폴더가 포함된 원본 데이터 루트 경로
-        n_per_class: 클래스당 추출할 이미지 장수
+        n_per_class: 클래스당 추출할 기본 이미지 장수
         seed: 난수 시드 (None이면 매 실행마다 다른 랜덤 추출)
         items: 사전 지정한 샘플 후보 원본 목록
         main_dir: main_siamese_cat 대체 외부 테스트 폴더 경로 (선택)
+        n_main: main_siamese_cat 추출 장수 상한 (미지정 시 n_per_class 사용)
 
     반환값:
         (파일 경로, class_name, individual_id) 튜플 리스트
     """
     if n_per_class < 1:
         raise ValueError("클래스별 샘플 수는 1장 이상이어야 합니다.")
+    if n_main is not None and n_main < 1:
+        raise ValueError("main 샘플 수는 1장 이상이어야 합니다.")
     all_items = collect_source_files(Path(source_dir)) if items is None else items
     if not all_items:
         raise FileNotFoundError(f"샘플링할 이미지를 찾을 수 없습니다: {source_dir}")
@@ -134,7 +139,8 @@ def sample_per_class(
     ]
     for cls_name in ordered_classes:
         cls_items = grouped[cls_name]
-        k = min(n_per_class, len(cls_items))
+        target_k = n_main if (cls_name == MAIN and n_main is not None) else n_per_class
+        k = min(target_k, len(cls_items))
         sampled.extend(rng.sample(cls_items, k))
 
     return sampled
@@ -461,6 +467,7 @@ def run_random_sample_test(
     reserved_cohort: bool = False,
     external_cohort: bool = False,
     main_dir: Optional[Path] = None,
+    n_main: Optional[int] = None,
 ) -> Dict:
     """
     클래스당 n_per_class장을 랜덤 추출하여 모델 추론 및 종합 지표를 계산·출력합니다.
@@ -514,7 +521,12 @@ def run_random_sample_test(
         eligible = study_sample_records(records, manifest_path, base_ckpt)
         items = manifest_sample_items(eligible, source_dir)
     sampled_items = sample_per_class(
-        source_dir=source_dir, n_per_class=n_per_class, seed=seed, items=items, main_dir=main_dir
+        source_dir=source_dir,
+        n_per_class=n_per_class,
+        seed=seed,
+        items=items,
+        main_dir=main_dir,
+        n_main=n_main,
     )
     yolo_model = None
     if not reuse_processed:
@@ -756,6 +768,12 @@ def main() -> None:
         description="main, other, etc 각 클래스별 N장 랜덤 추출 모델 테스트 스크립트"
     )
     parser.add_argument("--n-per-class", type=int, default=10, help="클래스별 샘플 수 (기본 10)")
+    parser.add_argument(
+        "--n-main",
+        type=int,
+        default=None,
+        help="main_siamese_cat 추출 샘플 수 (미지정 시 --n-per-class 사용)",
+    )
     parser.add_argument("--seed", type=int, help="명시 시 --random과 함께 써도 시드 고정")
     parser.add_argument(
         "--random",
@@ -809,6 +827,7 @@ def main() -> None:
         reuse_processed=args.reuse_processed,
         reserved_cohort=args.reserved_cohort,
         main_dir=args.main_dir,
+        n_main=args.n_main,
     )
 
 
