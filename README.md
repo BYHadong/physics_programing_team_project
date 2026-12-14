@@ -207,6 +207,5 @@ $env:HF_HUB_OFFLINE="1"; .\.venv\Scripts\python.exe src\predict.py "판별할_�
 ---
 
 ## 📚 관련 문서
-- [발표 Q&A 대비 50문항 (QA_PREPARATION.md)](QA_PREPARATION.md)
 - [최종 코드·검증 검토 보고서 (REVIEW.md)](REVIEW.md)
-- [프로젝트 에이전트 규칙 (GEMINI.md)](GEMINI.md) · [협업 가이드라인 (AGENTS.md)](AGENTS.md)
+- [구글 드라이브 링크] https://drive.google.com/drive/folders/1O7FLglb-CYOe0rZsfLJEmlngQmv-Pxrl?usp=drive_link
