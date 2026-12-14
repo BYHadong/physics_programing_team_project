@@ -209,7 +209,7 @@ def main() -> None:
     print(f"[코사인 유사도] {res['cosine_similarity']:.4f}")
     print("=" * 60)
 
-
+ 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("사용법: python src/predict.py <이미지_경로>")
